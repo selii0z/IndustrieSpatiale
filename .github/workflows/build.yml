@@ -4,6 +4,7 @@ on:
     paths:
       - 'IndustrieSpatiale-dev84-sources.zip'
       - '.github/workflows/build.yml'
+      - 'ci/fix-dev84.py'
   workflow_dispatch:
 permissions:
   contents: read
@@ -19,6 +20,8 @@ jobs:
           echo '6094c1af28b393df455baab81248f59bf72d8fadc516a849c1496c56ee5e25ad  IndustrieSpatiale-dev84-sources.zip' | sha256sum -c -
           unzip -q IndustrieSpatiale-dev84-sources.zip
           test -f IndustrieSpatiale-dev84/build.gradle
+      - name: Apply Java compatibility fixes
+        run: python3 ci/fix-dev84.py IndustrieSpatiale-dev84
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
