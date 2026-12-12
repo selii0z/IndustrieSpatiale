@@ -1,0 +1,49 @@
+name: Build Industrie Spatiale DEV84
+on:
+  push:
+    paths:
+      - 'IndustrieSpatiale-dev84-sources.zip'
+      - '.github/workflows/build.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract DEV84
+        run: |
+          test -f IndustrieSpatiale-dev84-sources.zip
+          echo '6094c1af28b393df455baab81248f59bf72d8fadc516a849c1496c56ee5e25ad  IndustrieSpatiale-dev84-sources.zip' | sha256sum -c -
+          unzip -q IndustrieSpatiale-dev84-sources.zip
+          test -f IndustrieSpatiale-dev84/build.gradle
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.2.1'
+      - name: Compile and verify
+        working-directory: IndustrieSpatiale-dev84
+        shell: bash
+        run: |
+          set -o pipefail
+          gradle clean build --no-daemon --console=plain --stacktrace 2>&1 | tee gradle-build.log
+      - name: Upload diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: IndustrieSpatiale-dev84-diagnostics
+          path: |
+            IndustrieSpatiale-dev84/gradle-build.log
+            IndustrieSpatiale-dev84/build/reports/
+          if-no-files-found: warn
+      - name: Upload verified jar
+        uses: actions/upload-artifact@v4
+        with:
+          name: IndustrieSpatiale-dev84
+          path: IndustrieSpatiale-dev84/build/libs/industrie-spatiale-0.84.0-dev84.jar
+          if-no-files-found: error
